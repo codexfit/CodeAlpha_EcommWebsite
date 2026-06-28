@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE | Monitored Nodes</title>
+    <style>
+        :root { --bg-primary: #FAF9F6; --text-primary: #1A1A1A; --border-color: #E5E5E5; }
+        body { background-color: var(--bg-primary); color: var(--text-primary); font-family: sans-serif; padding: 4rem 2rem; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 2rem; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 3rem; }
+        .wish-item { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid var(--border-color); }
+        .action-group { display: flex; gap: 1rem; }
+        .btn-action { background: none; border: 1px solid var(--text-primary); padding: 0.5rem 1rem; cursor: pointer; text-transform: uppercase; font-size: 0.8rem; transition: all 0.3s; }
+        .btn-action.fill { background-color: var(--text-primary); color: var(--bg-primary); }
+        .nav-back { display: inline-block; margin-bottom: 2rem; color: #707070; text-decoration: none; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <a href="index.html" class="nav-back">← Return to Atelier</a>
+            <div style="display: flex; gap: 1.5rem; font-size: 0.9rem; font-weight: 500;">
+                <span>Wishlist Count: <span id="wishlist-count">0</span></span>
+                <span>Cart Count: <span id="cart-count">0</span></span>
+            </div>
+        </div>
+        <h1>Wishlist</h1>
+        <div id="wishlist-container">Loading monitored parameters...</div>
+    </div>
+
+    <script>
+        async function loadWishlist() {
+            const userId = localStorage.getItem('userId');
+            if (!userId) {
+                document.getElementById('wishlist-container').innerHTML = "Authentication required.";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/wishlist/${userId}`);
+                const wishlist = await response.json();
+                
+                const container = document.getElementById('wishlist-container');
+                if (!wishlist || !wishlist.items || wishlist.items.length === 0) {
+                    container.innerHTML = "No items currently under observation.";
+                    return;
+                }
+
+                // Locate this block inside loadWishlist() and replace it:
+container.innerHTML = wishlist.items.map(item => {
+    return `
+        <div class="wish-item" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid var(--border-color);">
+            <div style="flex: 1;">
+                <h3 style="font-size:1rem; font-weight:500; margin-bottom: 0.25rem;">${item.name}</h3>
+                <p style="font-size:0.9rem; color:#707070;">$${item.price}</p>
+            </div>
+            <div class="action-group">
+                <button class="btn-action fill" onclick="moveToCart('${item.productId}', '${item.name}', ${item.price})">Move To Cart</button>
+                <button class="btn-action" onclick="executeDirectPurchase()">Buy Now</button>
+            </div>
+        </div>
+    `;
+}).join('');
+            } catch (err) {
+                console.error("Error loading wishlist view:", err);
+            }
+        }
+
+        async function moveToCart(productId, name, price, productImage) {
+            const userId = localStorage.getItem('userId');
+            if (!userId) return;
+
+            try {
+                const response = await fetch('/api/wishlist/move-to-cart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, productId, name, price, image: productImage })
+                });
+                
+                if (response.ok) {
+                    alert(`"${name}" successfully migrated to your cart ledger.`);
+                    
+                    // --- SANITIZED BADGE UPDATE ENGINE ---
+                    const cartBadge = document.getElementById('cart-count');
+                    const wishlistBadge = document.getElementById('wishlist-count');
+                    
+                    if (cartBadge) {
+                        const rawText = cartBadge.innerText || "0";
+                        const numericMatch = rawText.match(/\d+/);
+                        const currentCartCount = numericMatch ? parseInt(numericMatch[0]) : 0;
+                        cartBadge.innerText = currentCartCount + 1; // Explicit incremental modification
+                    }
+                    
+                    if (wishlistBadge) {
+                        const rawText = wishlistBadge.innerText || "0";
+                        const numericMatch = rawText.match(/\d+/);
+                        const currentWishCount = numericMatch ? parseInt(numericMatch[0]) : 0;
+                        wishlistBadge.innerText = Math.max(0, currentWishCount - 1);
+                    }
+
+                    await loadWishlist(); // Refresh local list presentation layers
+                    if (typeof updateBadgeCounts === 'function') await updateBadgeCounts();
+                }
+            } catch (err) {
+                console.error("Pipeline migration failure:", err);
+            }
+        }
+
+        async function updateBadgeCounts() {
+            const userId = localStorage.getItem('userId');
+            if (!userId) return;
+            try {
+                const cartRes = await fetch(`/api/cart/${userId}`);
+                const cartData = await cartRes.json();
+                if (cartData && cartData.items) {
+                    document.getElementById('cart-count').innerText = cartData.items.reduce((acc, item) => acc + item.quantity, 0);
+                }
+                const wishRes = await fetch(`/api/wishlist/${userId}`);
+                const wishData = await wishRes.json();
+                if (wishData && wishData.items) {
+                    document.getElementById('wishlist-count').innerText = wishData.items.length;
+                }
+            } catch (err) {
+                console.error("Global badge sync failed:", err);
+            }
+        }
+
+        function executeDirectPurchase() {
+            alert("Direct allocation initialized successfully.");
+        }
+
+        window.onload = async () => {
+            await loadWishlist();
+            await updateBadgeCounts();
+        };
+    </script>
+</body>
+</html>

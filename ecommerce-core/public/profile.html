@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE | Operator Parameters</title>
+    <style>
+        :root { 
+            --bg-primary: #FAF9F6; 
+            --text-primary: #1A1A1A; 
+            --border-color: #E5E5E5; 
+        }
+        body { background-color: var(--bg-primary); color: var(--text-primary); font-family: sans-serif; padding: 4rem 2rem; }
+        .profile-card { max-width: 500px; margin: 4rem auto; border: 1px solid var(--border-color); padding: 3rem; background: #FFF; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
+        h1 { font-size: 1.5rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; }
+        .meta-field { margin-bottom: 1.5rem; font-size: 0.95rem; }
+        .meta-label { color: #707070; font-size: 0.8rem; text-transform: uppercase; display: block; margin-bottom: 0.25rem; }
+        .btn-danger { width: 100%; background: none; border: 1px solid #B33A3A; color: #B33A3A; padding: 1rem; cursor: pointer; text-transform: uppercase; margin-top: 2rem; transition: all 0.3s; font-size: 0.85rem; letter-spacing: 0.05em; }
+        .btn-danger:hover { background: #B33A3A; color: #FFF; }
+        .btn-submit { width: 100%; background-color: var(--text-primary); color: var(--bg-primary); border: none; padding: 1rem; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; margin-top: 1rem; transition: opacity 0.3s; font-size: 0.85rem; }
+        .btn-submit:hover { opacity: 0.9; }
+        .auth-form { display: flex; flex-direction: column; gap: 1.2rem; margin-top: 1.5rem; }
+        .auth-form input { padding: 1rem; border: 1px solid #CCCCCC; background: transparent; font-family: inherit; outline: none; transition: border-color 0.3s; }
+        .auth-form input:focus { border-color: var(--text-primary); }
+        .nav-back { text-decoration: none; color: #707070; font-size: 0.9rem; display: inline-block; margin-bottom: 1rem; }
+        .session-badge { display: inline-block; font-size: 0.7rem; text-transform: uppercase; padding: 0.25rem 0.5rem; background-color: #F0EFEA; color: #707070; font-weight: 600; margin-bottom: 1rem; letter-spacing: 0.05em; }
+        .session-badge.verified { background-color: #E2F0D9; color: #385723; }
+    </style>
+</head>
+<body>
+    <div style="max-width: 500px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+        <a href="index.html" class="nav-back">← Return to Atelier</a>
+        <div style="font-size: 0.9rem; font-weight: 500; display: none;" id="nav-cart-indicator">
+            Bag Items: <span id="cart-count">0</span>
+        </div>
+    </div>
+    <div class="profile-card">
+        <div id="session-badge-container"></div>
+        <h1 id="panel-title">Operator Profile</h1>
+        <div id="profile-content">Querying secure records...</div>
+    </div>
+
+    <script>
+    // Tracks state: true for active login view, false for registration view
+    let isLoginView = true; 
+
+    async function loadProfile() {
+        const userId = localStorage.getItem('userId');
+        const content = document.getElementById('profile-content');
+        const badgeContainer = document.getElementById('session-badge-container');
+        const panelTitle = document.getElementById('panel-title');
+
+        if (!userId) {
+            renderAuthForm();
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/user/${userId}`);
+            if (!response.ok) throw new Error("Invalid session identity.");
+            
+            const user = await response.json();
+            const isGuest = user.email && user.email.startsWith('guest_');
+
+            if (isGuest) {
+                badgeContainer.innerHTML = `<span class="session-badge">Temporary Guest Session</span>`;
+                panelTitle.innerText = "Operator Profile";
+                content.innerHTML = `
+                    <div class="meta-field">
+                        <span class="meta-label">Unique Identification Key</span>
+                        <strong>${user._id}</strong>
+                    </div>
+                    <div class="meta-field">
+                        <span class="meta-label">Assigned Operator Name</span>
+                        <strong>${user.name}</strong>
+                    </div>
+                    <div class="meta-field">
+                        <span class="meta-label">Verified Communication Vector</span>
+                        <strong>${user.email}</strong>
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
+                    <h3 id="auth-form-title" style="font-size: 1rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.5rem;">Access Account</h3>
+                    <div id="auth-form-container"></div>
+                `;
+                renderFormStructure(document.getElementById('auth-form-container'));
+            } else {
+                badgeContainer.innerHTML = `<span class="session-badge verified">✓ Authenticated Client</span>`;
+                panelTitle.innerText = "Client Account Parameters";
+                content.innerHTML = `
+                    <div class="meta-field">
+                        <span class="meta-label">Account Identifier</span>
+                        <strong>${user._id}</strong>
+                    </div>
+                    <div class="meta-field">
+                        <span class="meta-label">Registered Name</span>
+                        <strong>${user.name}</strong>
+                    </div>
+                    <div class="meta-field">
+                        <span class="meta-label">Secure Email Link</span>
+                        <strong>${user.email}</strong>
+                    </div>
+                    <button class="btn-danger" onclick="logout()">Terminate Session</button>
+                `;
+            }
+        } catch (err) {
+            console.error("Profile view query resolution failure:", err);
+            renderAuthForm();
+        }
+    }
+
+    function renderAuthForm() {
+        document.getElementById('session-badge-container').innerHTML = '';
+        document.getElementById('panel-title').innerText = "System Access";
+        document.getElementById('profile-content').innerHTML = `
+            <p style="font-size: 0.85rem; color: #707070; margin-bottom: 1rem;" id="auth-form-p">Please log in or register a new identity profile.</p>
+            <div id="auth-form-container"></div>
+        `;
+        renderFormStructure(document.getElementById('auth-form-container'));
+    }
+
+    function renderFormStructure(target) {
+        target.innerHTML = `
+            <form class="auth-form" onsubmit="handleAuth(event)">
+                ${!isLoginView ? '<input type="text" placeholder="Your Full Registered Name" required>' : ''}
+                <input type="email" placeholder="Identity Vector (Email)" required>
+                <input type="password" placeholder="Access Cryptograph (Password)" required>
+                <button type="submit" class="btn-submit">${isLoginView ? 'Verify Credentials' : 'Create Custom Profile'}</button>
+            </form>
+            <p style="font-size: 0.85rem; color: #707070; text-align: center; margin-top: 1rem; cursor: pointer; text-decoration: underline;" onclick="toggleAuthMode()">
+                ${isLoginView ? "Don't have an account? Register Here" : "Already have an account? Sign In"}
+            </p>
+        `;
+    }
+
+    function toggleAuthMode() {
+        isLoginView = !isLoginView;
+        const formTitle = document.getElementById('auth-form-title');
+        if (formTitle) formTitle.innerText = isLoginView ? "Access Account" : "Register Custom Profile";
+        
+        const container = document.getElementById('auth-form-container');
+        if (container) renderFormStructure(container);
+    }
+
+    async function handleAuth(event) {
+        event.preventDefault();
+        
+        let name = "Sovereign Client";
+        let email, password;
+
+        if (!isLoginView) {
+            name = event.target.elements[0].value;
+            email = event.target.elements[1].value;
+            password = event.target.elements[2].value;
+        } else {
+            email = event.target.elements[0].value;
+            password = event.target.elements[1].value;
+        }
+
+        try {
+            const response = await fetch('/api/auth/access', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                localStorage.setItem('userId', data.userId);
+                alert(`Verification Successful. Authenticated.`);
+                await loadProfile();
+                await updateBadgeCounts();
+            } else {
+                alert(data.message || "Authentication rejected.");
+            }
+        } catch (err) {
+            console.error("Handshake error:", err);
+        }
+    }
+
+    async function updateBadgeCounts() {
+        const userId = localStorage.getItem('userId');
+        if (!userId) return;
+
+        try {
+            const response = await fetch(`/api/cart/${userId}`);
+            if (!response.ok) throw new Error("Network status invalid");
+            
+            const cartData = await response.json();
+            const cartBadge = document.getElementById('cart-count');
+            const indicator = document.getElementById('nav-cart-indicator');
+            
+            if (cartBadge) {
+                if (cartData && cartData.items && cartData.items.length > 0) {
+                    const totalItems = cartData.items.reduce((acc, item) => acc + item.quantity, 0);
+                    cartBadge.innerText = totalItems;
+                    if (indicator) indicator.style.display = "block";
+                } else {
+                    cartBadge.innerText = "0";
+                }
+            }
+        } catch (err) {
+            console.error("Badge sync pipeline breakdown:", err);
+        }
+    }
+
+    function logout() {
+        localStorage.clear();
+        alert("Session terminated completely.");
+        window.location.href = "index.html";
+    }
+
+    // Single unified entry point for window load sequencing
+    window.onload = async () => {
+        let userId = localStorage.getItem('userId');
+        
+        if (!userId) {
+            try {
+                const response = await fetch('/api/auth/guest', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    localStorage.setItem('userId', data.userId);
+                }
+            } catch (err) {
+                console.error("Failed to provision background guest session:", err);
+            }
+        }
+        // Execute DOM rendering and state evaluation sequentially
+        await loadProfile(); 
+        await updateBadgeCounts();
+    };
+    </script>
+</body>
+</html>

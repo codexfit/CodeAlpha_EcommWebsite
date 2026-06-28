@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE | Allocation Ledger</title>
+    <style>
+        :root {
+            --bg-primary: #FAF9F6;
+            --text-primary: #1A1A1A;
+            --border-color: #E5E5E5;
+        }
+        body { background-color: var(--bg-primary); color: var(--text-primary); font-family: sans-serif; padding: 4rem 2rem; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 2rem; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 3rem; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid var(--border-color); }
+        .quantity-controls { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
+        .btn-qty { background: none; border: 1px solid var(--text-primary); width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+        .btn-qty:hover { background-color: var(--text-primary); color: var(--bg-primary); }
+        .btn-remove { background: none; border: none; color: #B33A3A; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; cursor: pointer; margin-top: 0.5rem; padding: 0; }
+        .btn-remove:hover { text-decoration: underline; }
+        .total-section { margin-top: 2rem; text-align: right; font-size: 1.2rem; font-weight: 600; }
+        .btn-checkout { background-color: var(--text-primary); color: var(--bg-primary); border: none; padding: 1rem 2.5rem; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; margin-top: 1.5rem; transition: opacity 0.3s; }
+        .btn-checkout:hover { opacity: 0.8; }
+        .nav-back { display: inline-block; margin-bottom: 2rem; color: #707070; text-decoration: none; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <a href="index.html" class="nav-back">← Return to Atelier</a>
+            <span style="font-weight: 500; font-size: 0.9rem;">Cart Total Items: <span id="cart-count">0</span></span>
+        </div>
+        <h1>Your Bag</h1>
+        <div id="cart-items-container">Loading allocation data...</div>
+        <div class="total-section">
+            Total: $<span id="cart-total">0</span>
+        </div>
+        <button class="btn-checkout" onclick="executePurchase()">Buy Now</button>
+    </div>
+
+    <script>
+        async function loadCart() {
+            const userId = localStorage.getItem('userId');
+            const container = document.getElementById('cart-items-container');
+            
+            if (!userId) {
+                container.innerHTML = "<span style='color: #B33A3A;'>No active session identified.</span>";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cart/${userId}`);
+                if (!response.ok) throw new Error(`Server code exception: ${response.status}`);
+                
+                const cart = await response.json();
+                if (!cart || !cart.items || cart.items.length === 0) {
+                    container.innerHTML = "Your bag is currently empty.";
+                    document.getElementById('cart-total').innerText = "0";
+                    return;
+                }
+
+                let total = 0;
+                // Locate this block inside loadCart() and replace it:
+container.innerHTML = cart.items.map(item => {
+    total += item.price * item.quantity;
+    return `
+        <div class="cart-item" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+                <h3 style="font-size:1rem; font-weight:500; margin-bottom: 0.25rem;">${item.name}</h3>
+                <div class="quantity-controls">
+                    <button class="btn-qty" onclick="modifyQuantity('${item.productId}', 'decrement')">-</button>
+                    <span style="font-size: 0.9rem; font-weight: 600;">${item.quantity}</span>
+                    <button class="btn-qty" onclick="modifyQuantity('${item.productId}', 'increment')">+</button>
+                </div>
+                <button class="btn-remove" onclick="removeItem('${item.productId}')">Remove Item</button>
+            </div>
+            <div style="text-align: right;">
+                <strong style="display: block; font-size: 1.1rem;">$${item.price * item.quantity}</strong>
+                <small style="color:#707070;">$${item.price} each</small>
+            </div>
+        </div>
+    `;
+}).join('');
+                document.getElementById('cart-total').innerText = total;
+            } catch (err) {
+                console.error("Cart retrieval breakdown:", err);
+            }
+        }
+
+        async function modifyQuantity(productId, action) {
+            const userId = localStorage.getItem('userId');
+            try {
+                const response = await fetch('/api/cart/update-quantity', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, productId, action })
+                });
+                if (response.ok) {
+                    await loadCart();
+                    await updateBadgeCounts(); // Unified execution node
+                }
+            } catch (err) {
+                console.error("Quantity modifier error:", err);
+            }
+        }
+
+        async function removeItem(productId) {
+            const userId = localStorage.getItem('userId');
+            try {
+                const response = await fetch('/api/cart/remove', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, productId })
+                });
+                if (response.ok) {
+                    await loadCart();
+                    await updateBadgeCounts();
+                }
+            } catch (err) {
+                console.error("Removal failure:", err);
+            }
+        }
+
+        async function updateBadgeCounts() {
+            const userId = localStorage.getItem('userId');
+            if (!userId) return;
+            try {
+                const response = await fetch(`/api/cart/${userId}`);
+                const cartData = await response.json();
+                const cartBadge = document.getElementById('cart-count');
+                if (cartBadge && cartData && cartData.items) {
+                    cartBadge.innerText = cartData.items.reduce((acc, item) => acc + item.quantity, 0);
+                }
+            } catch (err) {
+                console.error("Badge verification issue:", err);
+            }
+        }
+
+        async function executePurchase() {
+            const userId = localStorage.getItem('userId');
+            if (!userId) return;
+            try {
+                const response = await fetch('/api/orders/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert(`Order Dispatched! Ref: ${data.order.orderId}`);
+                    window.location.href = 'index.html';
+                }
+            } catch(err) {
+                console.error(err);
+            }
+        }
+
+        window.onload = async () => {
+            await loadCart();
+            await updateBadgeCounts();
+        };
+    </script>
+</body>
+</html>

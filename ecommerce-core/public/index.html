@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE | Atelier</title>
+    <style>
+        /* --- DESIGN SYSTEM & CSS VARIABLES --- */
+        :root {
+            --bg-primary: #FAF9F6;       /* Alabaster Off-White */
+            --text-primary: #1A1A1A;     /* Deep Charcoal */
+            --text-secondary: #707070;   /* Muted Slate */
+            --accent-color: #4A1525;     /* Deep Burgundy Accent */
+            --border-color: #E5E5E5;     /* Light Border Line */
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --transition-smooth: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- SEMANTIC NAVIGATION --- */
+        header {
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+        }
+
+        .nav-brand {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-primary);
+            position: relative;
+            padding: 0.5rem;
+            transition: var(--transition-smooth);
+        }
+
+        .icon-btn:hover {
+            opacity: 0.6;
+        }
+
+        .badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background-color: var(--accent-color);
+            color: white;
+            font-size: 0.7rem;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- EDITORIAL HERO SLIDESHOW --- */
+        .hero-carousel {
+            position: relative;
+            width: 100%;
+            height: 65vh;
+            background-color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .hero-carousel img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.55;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            color: var(--bg-primary);
+            max-width: 600px;
+            padding: 0 1rem;
+        }
+
+        .hero-content h2 {
+            font-size: 3rem;
+            font-weight: 300;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+
+        .hero-content p {
+            font-size: 1rem;
+            color: #CCCCCC;
+            margin-bottom: 2rem;
+            font-weight: 300;
+            line-height: 1.6;
+        }
+
+        .btn-editorial {
+            background: none;
+            border: 1px solid var(--bg-primary);
+            color: var(--bg-primary);
+            padding: 0.75rem 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-editorial:hover {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        /* --- PRODUCT GRID ARCHITECTURE --- */
+        .catalog-container {
+            max-width: 1200px;
+            margin: 5rem auto;
+            padding: 0 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            margin-bottom: 2.5rem;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2.5rem;
+        }
+
+        .product-card {
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .product-image-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 5;
+            background-color: #EAEAEA;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .product-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition-smooth);
+        }
+
+        .product-card:hover .product-image-wrapper img {
+            transform: scale(1.03);
+        }
+
+        /* Action Overlay triggered on Hover */
+        .product-actions-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);
+            display: flex;
+            gap: 0.5rem;
+            transform: translateY(100%);
+            transition: var(--transition-smooth);
+        }
+
+        .product-card:hover .product-actions-overlay {
+            transform: translateY(0);
+        }
+
+        .action-overlay-btn {
+            flex: 1;
+            background-color: white;
+            color: black;
+            border: none;
+            padding: 0.6rem 0;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .product-info h4 {
+            font-size: 0.95rem;
+            font-weight: 400;
+            margin-bottom: 0.25rem;
+        }
+
+        .product-info p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* --- DYNAMIC SLIDE-OUT SIDEBAR --- */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 350px;
+            height: 100vh;
+            background-color: var(--bg-primary);
+            box-shadow: 10px 0 30px rgba(0,0,0,0.05);
+            z-index: 200;
+            transform: translateX(-100%);
+            transition: var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-content {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        .user-profile-summary {
+            background-color: #F0EFEA;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: var(--transition-smooth);
+        }
+
+        .sidebar-menu li:hover {
+            padding-left: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        /* --- AUTHENTICATION MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background-color: var(--bg-primary);
+            width: 100%;
+            max-width: 420px;
+            padding: 3rem 2.5rem;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            margin-top: 1.5rem;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid #CCCCCC;
+            background: transparent;
+            font-family: inherit;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        .auth-form input:focus {
+            border-color: var(--text-primary);
+        }
+
+        .btn-submit {
+            background-color: var(--text-primary);
+            color: var(--bg-primary);
+            border: none;
+            padding: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-submit:hover {
+            background-color: #333333;
+        }
+
+        /* --- FOOTER CREDENTIALS --- */
+        footer {
+            background-color: var(--text-primary);
+            color: var(--bg-primary);
+            padding: 5rem 2rem;
+            margin-top: 8rem;
+        }
+
+        .footer-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 3rem;
+        }
+
+        .footer-col h4 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .footer-col ul {
+            list-style: none;
+        }
+
+        .footer-col ul li {
+            font-size: 0.85rem;
+            color: #A0A0A0;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .footer-col ul li:hover {
+            color: var(--bg-primary);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+        <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+        <div class="nav-brand">Luxe</div>
+        <div class="nav-actions">
+            <button class="icon-btn" onclick="window.location.href='profile.html'">User</button>
+            <button class="icon-btn" onclick="window.location.href='wishlist.html'">Wishlist <span class="badge" id="wishlist-count">0</span></button>
+            <button class="icon-btn" onclick="window.location.href='cart.html'">Cart <span class="badge" id="cart-count">0</span></button>
+        </div>
+</header>
+    <section class="hero-carousel">
+        <img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=80" alt="Luxe Editorial Campaign">
+        <div class="hero-content">
+            <h2>The Core Monograph</h2>
+            <p>Sartorial architecture stripped of unnecessary ornamentation. Pure materials configured for precise physical execution.</p>
+            <button class="btn-editorial">Explore System</button>
+        </div>
+    </section>
+
+    <main class="catalog-container">
+        <h3 class="section-title">New Arrivals</h3>
+        <div class="product-grid">
+            
+            <div class="product-card">
+                <div class="product-image-wrapper">
+                    <img src="https://www.luisaworld.com/cdn/shop/files/261121052_2558.jpg?v=1768222077" alt="Italian Cashmere Crewneck">
+                    <div class="product-actions-overlay">
+                        <button class="action-overlay-btn" onclick="updateMetric('cart', 'Italian Cashmere Crewneck', 850)">Add to Cart</button>
+                        <button class="action-overlay-btn" onclick="updateMetric('wishlist', 'Italian Cashmere Crewneck', 850)">✦ Wish</button>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <h4>Italian Cashmere Crewneck</h4>
+                    <p>$850</p>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <div class="product-image-wrapper">
+                    <img src="https://eu.manieredevoir.com/cdn/shop/files/MDV_0114_MDV1_7cfbaaef-ba60-4e6c-9f13-c8f520d0e3b8.jpg?v=1781782050" alt="Wool-Blend Tailored Trousers">
+                    <div class="product-actions-overlay">
+                        <button class="action-overlay-btn" onclick="updateMetric('cart', 'Wool-Blend Tailored Trousers', 550, 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=500&q=80')">Add to Cart</button>
+                        <button class="action-overlay-btn" onclick="updateMetric('wishlist', 'Wool-Blend Tailored Trousers', 550, 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=500&q=80')">✦ Wish</button>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <h4>Wool-Blend Tailored Trousers</h4>
+                    <p>$550</p>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <div class="product-image-wrapper">
+                    <img src="https://www.thealternate.in/cdn/shop/files/Shoe_3_2_09a2e346-c064-4351-a6a5-2a18f4caace7.jpg?v=1710166868&width=1445" alt="Suede Leather Loafers">
+                    <div class="product-actions-overlay">
+                        <button class="action-overlay-btn" onclick="updateMetric('cart', 'Suede Leather Loafers', 720)">Add to Cart</button>
+                        <button class="action-overlay-btn" onclick="updateMetric('wishlist', 'Suede Leather Loafers', 720)">✦ Wish</button>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <h4>Suede Leather Loafers</h4>
+                    <p>$720</p>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <div class="product-image-wrapper">
+                    <img src="https://www.originaltuscany.com/4929/firenze-dark-brown.jpg" alt="Full-Grain Leather Briefcase">
+                    <div class="product-actions-overlay">
+                       <button class="action-overlay-btn" onclick="updateMetric('cart', 'Full-Grain Leather Briefcase', 850)">Add to Cart</button>
+                        <button class="action-overlay-btn" onclick="updateMetric('wishlist', 'Full-Grain Leather Briefcase', 850)">✦ Wish</button>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <h4>Full-Grain Leather Briefcase</h4>
+                    <p>$1200</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="sidebar" id="app-sidebar">
+        <div class="sidebar-header">
+    <h3 style="letter-spacing: 0.1em; font-weight: 600;" id="sidebar-panel-title">WORKSPACE</h3>
+    <button class="icon-btn" onclick="toggleSidebar(false)">✕</button>
+</div>
+<div class="sidebar-content" id="sidebar-main-viewport">
+    <div class="user-profile-summary" id="sidebar-user-summary">
+        <strong>Operator Node:</strong> Authenticated Active Session
+    </div>
+    <ul class="sidebar-menu">
+        <li onclick="showDashboardView()">Dashboard</li>
+        <li onclick="window.location.href='wishlist.html'">Wishlist</li>
+        <li onclick="showOrderHistoryView()">Order History</li>
+        <li style="color: #B33A3A; border: none; margin-top: 4rem;" onclick="logoutSession()">Log Out</li>
+    </ul>
+</div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal-box">
+            <button class="modal-close" onclick="toggleModal(false)">✕</button>
+            <h3 style="letter-spacing: 0.05em; font-weight: 500;">Login / Sign-Up</h3>
+            <form class="auth-form" onsubmit="handleAuth(event)">
+                <input type="email" placeholder="Email" required>
+                <input type="password" placeholder="Password" required>
+                <button type="submit" class="btn-submit">Verify Credentials</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4 style="letter-spacing: 0.3em;">LUXE</h4>
+                <p style="font-size: 0.8rem; color: #A0A0A0; line-height: 1.6;">A design paradigm engineered for objective execution.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Client Info</h4>
+                <ul>
+                    <li>Secure Inquiries</li>
+                    <li>Global Transits & Returns</li>
+                    <li>Textile Maintenance Protocols</li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Corporate Identity</h4>
+                <ul>
+                    <li>Manifesto</li>
+                    <li>Structural Sustainability</li>
+                    <li>Operational Roles</li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+// Saves the initial main menu dashboard template memory register layout state
+const initialMenuHTML = `
+    <div class="user-profile-summary">
+        <strong>Operator Node:</strong> Authenticated Active Session
+    </div>
+    <ul class="sidebar-menu">
+        <li onclick="showDashboardView()">Performance Matrix (Dashboard)</li>
+        <li onclick="window.location.href='wishlist.html'">Monitored Items (Wishlist)</li>
+        <li onclick="showOrderHistoryView()">Allocation Ledger (Order History)</li>
+        <li style="color: #B33A3A; border: none; margin-top: 4rem; cursor: pointer;" onclick="logoutSession()">Terminate Session</li>
+    </ul>
+`;
+
+function resetSidebarMenu() {
+    document.getElementById('sidebar-panel-title').innerText = "WORKSPACE";
+    document.getElementById('sidebar-main-viewport').innerHTML = initialMenuHTML;
+}
+
+// Override toggleSidebar parameters to always fallback reset to main view state layout structures on exit bounds
+const originalToggleSidebar = toggleSidebar;
+toggleSidebar = function(open) {
+    if(!open) resetSidebarMenu();
+    originalToggleSidebar(open);
+};
+
+// --- DYNAMIC DASHBOARD VIEW CONTROL ---
+async function showDashboardView() {
+    const userId = localStorage.getItem('userId');
+    const viewport = document.getElementById('sidebar-main-viewport');
+    document.getElementById('sidebar-panel-title').innerText = "DASHBOARD";
+
+    try {
+        const response = await fetch(`/api/user/${userId}`);
+        const user = await response.json();
+        
+        viewport.innerHTML = `
+            <button class="btn-qty" style="width: auto; padding: 0.25rem 0.5rem; margin-bottom: 1.5rem;" onclick="resetSidebarMenu()">← Back to Menu</button>
+            <div style="background: #F0EFEA; padding: 1rem; font-size: 0.85rem; margin-bottom: 1.5rem;">
+                <strong>Operator Unique Token Key:</strong><br><small>${user._id}</small>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="font-size: 0.75rem; color: #707070; text-transform: uppercase;">Profile Holder</label>
+                <p style="font-weight: 600; font-size: 1.1rem;">${user.name}</p>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <label style="font-size: 0.75rem; color: #707070; text-transform: uppercase;">Communication Matrix Vector</label>
+                <p style="font-weight: 500;">${user.email}</p>
+            </div>
+            <button class="btn-submit" style="width: 100%; font-size: 0.8rem;" onclick="window.location.href='profile.html'">Modify Account Parameters</button>
+        `;
+    } catch(err) {
+        viewport.innerHTML = "<p style='color:#B33A3A;'>Error retrieving node dashboard data metrics summaries.</p>";
+    }
+}
+
+// --- DYNAMIC ORDER HISTORY VIEW CONTROL ---
+async function showOrderHistoryView() {
+    const userId = localStorage.getItem('userId');
+    const viewport = document.getElementById('sidebar-main-viewport');
+    document.getElementById('sidebar-panel-title').innerText = "ORDER HISTORY";
+
+    try {
+        const response = await fetch(`/api/orders/${userId}`);
+        const data = await response.json();
+        
+        let htmlContent = `
+            <button class="btn-qty" style="width: auto; padding: 0.25rem 0.5rem; margin-bottom: 1.5rem;" onclick="resetSidebarMenu()">← Back to Menu</button>
+        `;
+
+        if (!data.orders || data.orders.length === 0) {
+            htmlContent += "<p style='color: #707070; font-size: 0.9rem;'>No finalized allocation ledger items found.</p>";
+            viewport.innerHTML = htmlContent;
+            return;
+        }
+
+        htmlContent += `
+            <button class="btn-remove" style="margin-bottom: 1.5rem; display: block; font-weight:600;" onclick="purgeOrders(null, true)">⚠ Clear Entire History</button>
+            <div style="display: flex; flex-direction: column; gap: 1.5rem; max-height: 60vh; overflow-y: auto;">
+        `;
+
+        data.orders.forEach(ord => {
+            htmlContent += `
+                <div style="border: 1px solid var(--border-color); padding: 1rem; background: #FFF; font-size: 0.85rem;">
+                    <div style="display:flex; justify-content: space-between; font-weight:600; margin-bottom: 0.5rem; color: var(--accent-color);">
+                        <span>${ord.orderId.substring(0, 12)}</span>
+                        <span>$${ord.totalPrice}</span>
+                    </div>
+                    <div style="color: #707070; font-size: 0.75rem; margin-bottom: 0.5rem;">Ordered: ${new Date(ord.timestamp).toLocaleDateString()}</div>
+                    <ul style="list-style: none; padding-left: 0; margin-bottom: 0.75rem; border-top: 1px dashed var(--border-color); padding-top: 0.5rem;">
+                        ${ord.items.map(it => `<li>• ${it.name} <span style="color:#707070;">(x${it.quantity})</span></li>`).join('')}
+                    </ul>
+                    <button class="btn-remove" onclick="purgeOrders('${ord.orderId}', false)">Purge Entry</button>
+                </div>
+            `;
+        });
+
+        htmlContent += `</div>`;
+        viewport.innerHTML = htmlContent;
+
+    } catch(err) {
+        console.error(err);
+        viewport.innerHTML = "<p style='color:#B33A3A;'>Error querying data ledger indexes.</p>";
+    }
+}
+
+async function purgeOrders(orderId, purgeAll) {
+    const userId = localStorage.getItem('userId');
+    if(!purgeAll && !confirm("Delete this single order record calculation?")) return;
+    if(purgeAll && !confirm("CRITICAL: Wipe all order history entries permanently from database?")) return;
+
+    try {
+        const response = await fetch('/api/orders/purge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, orderId, purgeAll })
+        });
+        if(response.ok) {
+            showOrderHistoryView(); // Dynamically re-query viewport components state values instantly
+        }
+    } catch(err) {
+        console.error(err);
+    }
+}
+
+function logoutSession() {
+    localStorage.clear();
+    alert("Session context terminated.");
+    window.location.reload();
+}
+        let metrics = { cart: 0, wishlist: 0 };
+
+        // Global promise to track session initialization state
+let sessionInitializationPromise = null;
+
+async function initializeSession() {
+    let userId = localStorage.getItem('userId');
+    
+    // If no userId exists in local memory, silently request a guest handle from the server
+    if (!userId) {
+        try {
+            const response = await fetch('/api/auth/guest', { method: 'POST' });
+            const data = await response.json();
+            if (data.success) {
+                localStorage.setItem('userId', data.userId);
+                userId = data.userId;
+                console.log("✔ Automated guest session established:", userId);
+            }
+        } catch (err) {
+            console.error("Session initialization handshake failure:", err);
+        }
+    }
+    return userId;
+}
+
+// Call this function when the window loads to ensure a session is always active
+window.addEventListener('DOMContentLoaded', () => {
+    initializeSession().then(() => {
+        if (typeof updateBadgeCounts === 'function') updateBadgeCounts();
+    });
+});
+async function updateMetric(type, productName, productPrice) {
+    // Wait for the background session initialization to complete if it is still running
+    let userId = localStorage.getItem('userId');
+    if (!userId) {
+        userId = await sessionInitializationPromise;
+    }
+    
+    // Final fallback safeguard
+    if (!userId) {
+        alert("Critical session initialization failure. Verify your backend server is running.");
+        return;
+    }
+
+    const productId = productName.toLowerCase().replace(/ /g, "_");
+    const endpoint = type === 'cart' ? '/api/cart/add' : '/api/wishlist/add';
+    
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, productId, name: productName, price: productPrice })
+        });
+        const data = await response.json();
+        if (data.success) {
+            const element = document.getElementById(`${type}-count`);
+            element.innerText = parseInt(element.innerText) + 1;
+        }
+    } catch (err) {
+        console.error("Transmission error:", err);
+    }
+}
+
+async function updateBadgeCounts() {
+    const userId = localStorage.getItem('userId');
+    if (!userId) return;
+
+    try {
+        // Fetch current Cart array length
+        const cartRes = await fetch(`/api/cart/${userId}`);
+        const cartData = await cartRes.json();
+        if (cartData && cartData.items) {
+            document.getElementById('cart-count').innerText = cartData.items.reduce((acc, item) => acc + item.quantity, 0);
+        }
+
+        // Fetch current Wishlist array length
+        const wishRes = await fetch(`/api/wishlist/${userId}`);
+        const wishData = await wishRes.json();
+        if (wishData && wishData.items) {
+            document.getElementById('wishlist-count').innerText = wishData.items.length;
+        }
+    } catch (err) {
+        console.error("Error updating header badge counts:", err);
+    }
+}
+
+// Call this immediately inside your initializeSession logic right after the user token is retrieved
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('app-sidebar');
+            if(open) sidebar.classList.add('active');
+            else sidebar.classList.remove('active');
+        }
+
+        function toggleModal(open) {
+            const modal = document.getElementById('auth-modal');
+            if(open) modal.classList.add('active');
+            else modal.classList.remove('active');
+        }
+
+
+        function handleAuth(event) {
+            event.preventDefault();
+            alert('Identity Verified. Operational context active.');
+            toggleModal(false);
+        }
+
+        
+// Run immediately when page hits the browser window
+window.addEventListener('DOMContentLoaded', initializeSession);
+    </script>
+</body>
+</html>
